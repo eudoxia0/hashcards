@@ -15,7 +15,7 @@ clap = { version = "4.6.0", features = ["derive"] }
 env_logger = "0.11.10"
 http = "1.4.2"
 log = "0.4.32"
-maud = "0.27.0"
+maud = "0.28.0"
 open = "5.3.3"
 percent-encoding = "2.3.2"
 pulldown-cmark = "0.13.3"
