@@ -110,8 +110,6 @@ pub async fn start_server(config: ServerConfig) -> Fallible<()> {
         macros,
     } = Collection::new(config.directory.clone())?;
 
-    let today: Date = config.session_started_at.date();
-
     let db_hashes: HashSet<CardHash> = db.card_hashes()?;
     // If a card is in the directory, but not in the DB, it is new. Add it to
     // the database.
@@ -121,14 +119,7 @@ pub async fn start_server(config: ServerConfig) -> Fallible<()> {
         }
     }
 
-    // Find cards due today.
-    let due_today: HashSet<CardHash> = db.all_due(today)?;
-    let due_today: Vec<Card> = cards
-        .into_iter()
-        .filter(|card| due_today.contains(&card.hash()))
-        .collect::<Vec<_>>();
-
-    let due_today: Vec<Card> = filter_deck(&db, due_today, &config)?;
+    let due_today: Vec<Card> = filter_deck(&db, cards, &config)?;
 
     if due_today.is_empty() {
         println!("No cards due today.");
@@ -284,14 +275,25 @@ async fn shutdown_signal(shutdown_rx: Receiver<()>) {
 }
 
 fn filter_deck(db: &Database, deck: Vec<Card>, config: &ServerConfig) -> Fallible<Vec<Card>> {
-    // Apply the deck filter.
-    let deck = match &config.deck_filter {
-        Some(filter) => deck
-            .into_iter()
-            .filter(|card| card.deck_name() == filter)
-            .collect(),
-        None => deck,
-    };
+    let names = config.deck_filter.as_deref().map(|filter| {
+        if deck.iter().any(|card| card.deck_name() == filter) {
+            HashSet::from([filter])
+        } else {
+            filter.split(',').map(str::trim).collect()
+        }
+    });
+
+    let today: Date = config.session_started_at.date();
+    let due_today: HashSet<CardHash> = db.all_due(today)?;
+    let deck: Vec<Card> = deck
+        .into_iter()
+        .filter(|card| due_today.contains(&card.hash()))
+        .filter(|card| {
+            names
+                .as_ref()
+                .is_none_or(|names| names.contains(card.deck_name().as_str()))
+        })
+        .collect();
 
     // Apply the new card limit.
     let deck: Vec<Card> = match config.new_card_limit {
@@ -482,6 +484,31 @@ mod tests {
                 deck_filter: Some("first".to_string()),
                 bury_siblings: false,
                 expected: &["first", "new"],
+            },
+            Case {
+                name: "pull cards from multiple decks",
+                cards: vec![
+                    card("first", "first", false),
+                    card("other", "other", false),
+                    card("new", "second", true),
+                ],
+                card_limit: None,
+                new_card_limit: None,
+                deck_filter: Some("second,first".to_string()),
+                bury_siblings: false,
+                expected: &["first", "new"],
+            },
+            Case {
+                name: "prefer a literal deck name containing a comma",
+                cards: vec![
+                    card("first", "first", false),
+                    card("both", "first,second", true),
+                ],
+                card_limit: None,
+                new_card_limit: None,
+                deck_filter: Some("first,second".to_string()),
+                bury_siblings: false,
+                expected: &["both"],
             },
             Case {
                 name: "pull N cards",

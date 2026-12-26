@@ -57,7 +57,7 @@ enum Command {
         /// The port to use for the web server. Default is 8000.
         #[arg(long, default_value_t = 8000)]
         port: u16,
-        /// Only drill cards from this deck.
+        /// Only drill cards from these decks (comma-separated names).
         #[arg(long)]
         from_deck: Option<String>,
         /// Whether to open the browser automatically. Default is true.
