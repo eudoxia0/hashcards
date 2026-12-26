@@ -138,7 +138,9 @@ Options:
 - `--port=<PORT>`: Use a specific port (default: 8000).
 - `--resource-hostname=<HOSTNAME>`: Use a specific hostname when rewriting
   linked media resource URLs (default: localhost).
-- `--from-deck=<NAME>`: Only drill cards from a deck with the given name.
+- `--from-deck=<NAME>[,<NAME>...]`: Only drill cards from the named decks.
+  For example, `--from-deck=biology,chemistry` selects both decks.
+  An exact deck name containing a comma takes precedence.
 - `--open-browser=<true|false>`: Whether or not to open the browser after the
   server starts (default: true).
 

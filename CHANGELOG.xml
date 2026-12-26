@@ -1,6 +1,9 @@
 <changelog>
     <unreleased>
         <changed>
+            <change author="JohnAdib">
+                Accept comma-separated deck names in `drill --from-deck`.
+            </change>
             <change author="eudoxia0">
                 Update dependencies.
             </change>
